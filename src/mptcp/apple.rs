@@ -40,6 +40,7 @@ unsafe extern "C" {
         configure_tcp: *const c_void,
     ) -> *mut c_void;
     fn nw_parameters_set_multipath_service(parameters: *mut c_void, multipath_service: i32);
+    fn nw_tcp_options_set_no_delay(options: *mut c_void, no_delay: bool);
 
     fn nw_endpoint_create_host(hostname: *const c_char, port: *const c_char) -> *mut c_void;
 
@@ -152,6 +153,8 @@ pub struct NwConnectOptions {
     /// When `true`, `nw_connection_state_waiting` keeps waiting for a usable
     /// network instead of failing immediately.
     pub waits_for_connectivity: bool,
+    /// When `true`, disables Nagle's algorithm (`nw_tcp_options_set_no_delay`).
+    pub no_delay: bool,
 }
 
 pub(crate) struct NwInner {
@@ -406,11 +409,25 @@ fn start_connect(
     let port_c = CString::new(port.to_string())
         .map_err(|_| Error::Platform("port contains interior NUL byte".to_owned()))?;
 
-    let params = unsafe {
-        nw_parameters_create_secure_tcp(
-            _nw_parameters_configure_protocol_disable,
-            _nw_parameters_configure_protocol_default_configuration,
-        )
+    let params = if options.no_delay {
+        let configure_tcp = StackBlock::new(|tcp_options: *mut c_void| {
+            if !tcp_options.is_null() {
+                unsafe { nw_tcp_options_set_no_delay(tcp_options, true) };
+            }
+        });
+        unsafe {
+            nw_parameters_create_secure_tcp(
+                _nw_parameters_configure_protocol_disable,
+                (&raw const configure_tcp).cast(),
+            )
+        }
+    } else {
+        unsafe {
+            nw_parameters_create_secure_tcp(
+                _nw_parameters_configure_protocol_disable,
+                _nw_parameters_configure_protocol_default_configuration,
+            )
+        }
     };
     if params.is_null() {
         return Err(Error::Platform(
@@ -732,6 +749,7 @@ mod tests {
                 NwConnectOptions {
                     multipath: MultipathService::Handover,
                     waits_for_connectivity: false,
+                    no_delay: true,
                 },
             )
             .await

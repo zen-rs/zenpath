@@ -265,6 +265,7 @@ mod tests {
                 NwConnectOptions {
                     multipath: MultipathService::Handover,
                     waits_for_connectivity: false,
+                    no_delay: true,
                 },
             )
             .await
