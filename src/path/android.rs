@@ -15,7 +15,7 @@ use std::sync::{
 use jni::{
     Env, JavaVM, jni_sig, jni_str,
     objects::{JObject, JValue},
-    refs::Global,
+    refs::{Global, LoaderContext},
 };
 use jni_min_helper::DynamicProxy;
 
@@ -88,17 +88,18 @@ impl AndroidMonitor {
                 }
 
                 // Register `ConnectivityManager.OnNetworkActiveListener` for push wakeups.
-                let vm_cb = unsafe { JavaVM::from_raw(vm_ptr.cast()) };
                 let cm_cb = env.new_global_ref(&cm)?;
                 let state_cb = state.clone();
                 let handle_cb = last_handle.clone();
-                let proxy = DynamicProxy::new(
+                let proxy = DynamicProxy::build(
                     env,
-                    &["android/net/ConnectivityManager$OnNetworkActiveListener"],
+                    &LoaderContext::None,
+                    [jni_str!(
+                        "android.net.ConnectivityManager$OnNetworkActiveListener"
+                    )],
                     move |env, _method, _args| {
-                        let _ = &vm_cb;
                         poll_into_state(env, &cm_cb, &state_cb, &handle_cb);
-                        Ok(None)
+                        Ok(JObject::null())
                     },
                 )
                 .ok();
@@ -108,7 +109,7 @@ impl AndroidMonitor {
                         &cm_global,
                         jni_str!("addDefaultNetworkActiveListener"),
                         jni_sig!("(Landroid/net/ConnectivityManager$OnNetworkActiveListener;)V"),
-                        &[JValue::Object(proxy.proxy_obj())],
+                        &[JValue::Object(proxy.as_ref())],
                     );
                 }
 
@@ -148,7 +149,7 @@ impl Drop for AndroidMonitor {
                     &self.connectivity_manager,
                     jni_str!("removeDefaultNetworkActiveListener"),
                     jni_sig!("(Landroid/net/ConnectivityManager$OnNetworkActiveListener;)V"),
-                    &[JValue::Object(proxy.proxy_obj())],
+                    &[JValue::Object(proxy.as_ref())],
                 );
                 Ok::<_, jni::errors::Error>(())
             });
