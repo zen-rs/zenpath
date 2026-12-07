@@ -111,7 +111,7 @@ fn create_raw_socket(domain: Domain, policy: MptcpPolicy) -> io::Result<(Socket,
     }
 }
 
-const fn is_mptcp_unsupported(error: &io::Error) -> bool {
+fn is_mptcp_unsupported(error: &io::Error) -> bool {
     matches!(
         error.raw_os_error(),
         Some(libc::EPROTONOSUPPORT | libc::ENOPROTOOPT | libc::EAFNOSUPPORT | libc::EPROTOTYPE)
