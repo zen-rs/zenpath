@@ -94,7 +94,7 @@ impl AndroidMonitor {
                 let proxy = DynamicProxy::build(
                     env,
                     &LoaderContext::None,
-                    &[jni_str!(
+                    [jni_str!(
                         "android.net.ConnectivityManager$OnNetworkActiveListener"
                     )],
                     move |env, _method, _args| {

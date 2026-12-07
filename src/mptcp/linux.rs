@@ -133,12 +133,14 @@ mod tests {
         let supported = is_supported();
         assert_eq!(bound.mptcp, supported);
 
+        let payload = "你好こんにちは안녕하세요".as_bytes();
+        let expected_len = payload.len();
         bound.listener.set_nonblocking(false).unwrap();
         let server = std::thread::spawn(move || {
             let (mut stream, _) = bound.listener.accept().unwrap();
-            let mut buf = [0u8; 32];
-            let n = stream.read(&mut buf).unwrap();
-            stream.write_all(&buf[..n]).unwrap();
+            let mut buf = vec![0u8; expected_len];
+            stream.read_exact(&mut buf).unwrap();
+            stream.write_all(&buf).unwrap();
         });
 
         let created = create_socket(Domain::IPV4, policy).unwrap();
@@ -146,7 +148,6 @@ mod tests {
         created.socket.set_nonblocking(false).unwrap();
         created.socket.connect(&addr.into()).unwrap();
         let mut client: std::net::TcpStream = created.socket.into();
-        let payload = "你好こんにちは안녕하세요".as_bytes();
         client.write_all(payload).unwrap();
         let mut echoed = vec![0u8; payload.len()];
         client.read_exact(&mut echoed).unwrap();
