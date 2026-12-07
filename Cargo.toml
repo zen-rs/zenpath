@@ -1,0 +1,55 @@
+[package]
+name = "zenpath"
+version = "0.1.0"
+edition = "2024"
+authors = ["Lexo Liu <me@lexo.cool>"]
+repository = "https://github.com/zen-rs/zenpath"
+description = "Cross-platform completion-first async network path monitoring and MPTCP transport."
+license = "MIT"
+keywords = ["network", "mptcp", "async", "completion", "mobile"]
+categories = ["network-programming", "asynchronous"]
+
+[features]
+default = []
+# Readiness-based `futures_io::AsyncRead` / `AsyncWrite` compatibility adapter
+# over completion-first streams (such as Apple's `NwConnection`).
+futures-io = ["dep:futures-io"]
+
+[dependencies]
+compio-buf = { version = "0.9.0-beta.2", default-features = false, features = ["bytes"] }
+event-listener = { version = "5.4.2", default-features = false, features = ["std"] }
+futures-io = { version = "0.3.34", default-features = false, features = ["std"], optional = true }
+thiserror = { version = "2.0.21", default-features = false, features = ["std"] }
+tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = { version = "0.2.191", default-features = false, features = ["std"] }
+socket2 = { version = "0.6.5", default-features = false, features = ["all"] }
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+block2 = { version = "0.6.2", default-features = false, features = ["std"] }
+bytes = { version = "1.12.1", default-features = false, features = ["std"] }
+futures-channel = { version = "0.3.34", default-features = false, features = ["std"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.22.4", default-features = false }
+jni-min-helper = { version = "0.4.7", default-features = false }
+ndk-context = { version = "0.1.1", default-features = false }
+
+[dev-dependencies]
+futures-executor = { version = "0.3.34", default-features = false, features = ["std"] }
+futures-util = { version = "0.3.34", default-features = false, features = ["std", "io"] }
+
+[lints]
+rust.missing_docs = "warn"
+rust.missing_debug_implementations = "warn"
+clippy.all = "warn"
+clippy.style = "warn"
+clippy.correctness = "warn"
+clippy.complexity = "warn"
+clippy.suspicious = "warn"
+clippy.perf = "warn"
+clippy.pedantic = "warn"
+clippy.nursery = "warn"
+clippy.cargo = "allow"
+cargo.unused_dependencies = "deny"
